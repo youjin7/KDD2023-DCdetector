@@ -15,6 +15,10 @@ import math
 # import statistics
 # from sklearn import metrics
 # import sklearn
+import warnings
+
+warnings.filterwarnings('ignore', category=UserWarning, module="tsfresh")
+
 from tsfresh import extract_features
 
 from statsmodels.tsa.seasonal import seasonal_decompose
@@ -27,6 +31,7 @@ from builtins import range
 
 
 from numpy.linalg import LinAlgError
+
 # from scipy.signal import cwt, find_peaks_cwt, ricker, welch
 # from scipy.stats import linregress
 # from statsmodels.tools.sm_exceptions import MissingDataError
@@ -40,15 +45,17 @@ with warnings.catch_warnings():
 
 from hurst import compute_Hc
 
+
 class Window:
     """ The  class for rolling window feature mapping.
-    The mapping converts the original timeseries X into a matrix. 
-    The matrix consists of rows of sliding windows of original X. 
+    The mapping converts the original timeseries X into a matrix.
+    The matrix consists of rows of sliding windows of original X.
     """
 
-    def __init__(self,  window = 100):
+    def __init__(self, window=100):
         self.window = window
         self.detector = None
+
     def convert(self, X):
         n = self.window
         X = pd.Series(X)
@@ -58,28 +65,31 @@ class Window:
         else:
             for i in range(n):
                 L.append(X.shift(i))
-            df = pd.concat(L, axis = 1)
-            df = df.iloc[n-1:]
+            df = pd.concat(L, axis=1)
+            df = df.iloc[n - 1:]
         return df
 
+
 class tf_Stat:
-    '''statisitc feature extraction using the tf_feature package. 
-    It calculates 763 features in total so it might be over complicated for some models. 
+    '''statisitc feature extraction using the tf_feature package.
+    It calculates 763 features in total so it might be over complicated for some models.
     Recommend to use for methods like Isolation Forest which randomly picks a feature
     and then perform the classification. To use for other distance-based model like KNN,
     LOF, CBLOF, etc, first train to pass a function that give weights to individual features so that
     inconsequential features won't cloud the important ones (mean, variance, kurtosis, etc).
 
     '''
-    def __init__(self,  window = 100, step = 25):
+
+    def __init__(self, window=100, step=25):
         self.window = window
         self.step = step
         self.detector = None
+
     def convert(self, X):
         window = self.window
         step = self.step
-        pos = math.ceil(window/2)
-        #step <= window
+        pos = math.ceil(window / 2)
+        # step <= window
 
         length = X.shape[0]
 
@@ -87,41 +97,47 @@ class tf_Stat:
         Xd.columns = pd.Index(['x'], dtype='object')
         Xd['id'] = 1
         Xd['time'] = Xd.index
-        
-        test = np.array(extract_features(Xd.iloc[0+pos-math.ceil(window/2):0+pos + math.floor(window/2)], column_id="id", column_sort="time", column_kind=None, column_value=None).fillna(0))
-        M = np.zeros((length - window, test.shape[1]+1 ))
 
-        
+        test = np.array(
+            extract_features(Xd.iloc[0 + pos - math.ceil(window / 2):0 + pos + math.floor(window / 2)], column_id="id",
+                             column_sort="time", column_kind=None, column_value=None).fillna(0))
+        M = np.zeros((length - window, test.shape[1] + 1))
+
         i = 0
         while i + window <= M.shape[0]:
-            M[i:i+step, 0]= X[pos + i: pos + i + step]
-            vector = np.array(extract_features(Xd.iloc[i+pos-math.ceil(window/2):i+pos + math.floor(window/2)], column_id="id", column_sort="time", column_kind=None, column_value=None).fillna(0))
+            M[i:i + step, 0] = X[pos + i: pos + i + step]
+            vector = np.array(
+                extract_features(Xd.iloc[i + pos - math.ceil(window / 2):i + pos + math.floor(window / 2)],
+                                 column_id="id", column_sort="time", column_kind=None, column_value=None).fillna(0))
 
-            M[i:i+step, 1:] = vector
-            i+= step
+            M[i:i + step, 1:] = vector
+            i += step
         num = M.shape[0]
-        if i <  num:
-            M[i: num, 0]= X[pos + i: pos + num]
-            M[i: num, 1:] = np.array(extract_features(Xd.iloc[i+pos-math.ceil(window/2):], column_id="id", column_sort="time", column_kind=None, column_value=None).fillna(0))
+        if i < num:
+            M[i: num, 0] = X[pos + i: pos + num]
+            M[i: num, 1:] = np.array(
+                extract_features(Xd.iloc[i + pos - math.ceil(window / 2):], column_id="id", column_sort="time",
+                                 column_kind=None, column_value=None).fillna(0))
         return M
 
+
 class Stat:
-    '''statisitc feature extraction. 
-    Features include [mean, variance, skewness, kurtosis, autocorrelation, maximum, 
+    '''statisitc feature extraction.
+    Features include [mean, variance, skewness, kurtosis, autocorrelation, maximum,
     minimum, entropy, seasonality, hurst component, AR coef]
 
     '''
-    def __init__(self,  window = 100, data_step = 10, param = [{"coeff": 0, "k": 5}], lag = 1, freq = 720):
+
+    def __init__(self, window=100, data_step=10, param=[{"coeff": 0, "k": 5}], lag=1, freq=720):
         self.window = window
         self.data_step = data_step
         self.detector = None
         self.param = param
-        self.lag = lag 
-        self.freq =freq
-        if data_step > int(window/2):
+        self.lag = lag
+        self.freq = freq
+        if data_step > int(window / 2):
             raise ValueError('value step shoudm\'t be greater than half of the window')
-        
-        
+
     def convert(self, X):
         freq = self.freq
         n = self.window
@@ -134,55 +150,54 @@ class Stat:
         else:
             for i in range(n):
                 L.append(X.shift(i))
-            df = pd.concat(L, axis = 1)
+            df = pd.concat(L, axis=1)
             df = df.iloc[n:]
-            df2 = pd.concat(L[:data_step], axis = 1)
+            df2 = pd.concat(L[:data_step], axis=1)
 
-        
-        
         df = df.reset_index()
-        #value 
-        x0 = df2[math.ceil(n/2) : - math.floor(n/2)].reset_index()
-        #mean 
+        # value
+        x0 = df2[math.ceil(n / 2): - math.floor(n / 2)].reset_index()
+        # mean
         x1 = (df.mean(axis=1))
-        #variance 
+        # variance
         x2 = df.var(axis=1)
-        #AR-coef
+        # AR-coef
         self.ar_function = lambda x: self.ar_coefficient(x)
-        x3 = df.apply(self.ar_function, axis =1, result_type='expand'  )
-        #autocorrelation
+        x3 = df.apply(self.ar_function, axis=1, result_type='expand')
+        # autocorrelation
         self.auto_function = lambda x: self.autocorrelation(x)
-        x4 = df.apply(self.auto_function, axis =1, result_type='expand'  )
-        #kurtosis
+        x4 = df.apply(self.auto_function, axis=1, result_type='expand')
+        # kurtosis
         x5 = (df.kurtosis(axis=1))
-        #skewness
+        # skewness
         x6 = (df.skew(axis=1))
-        #maximum
+        # maximum
         x7 = (df.max(axis=1))
-        #minimum
+        # minimum
         x8 = (df.min(axis=1))
-        #entropy
+        # entropy
         self.entropy_function = lambda x: self.sample_entropy(x)
-        x9 = df.apply(self.entropy_function, axis =1, result_type='expand')
-        
-        #seasonality
-        result = seasonal_decompose(X, model='additive', freq = freq, extrapolate_trend='freq')
-        #seasonal
-        x10 = pd.Series(np.array(result.seasonal[math.ceil(n/2) : - math.floor(n/2)]))
-        #trend 
-        x11 = pd.Series(np.array(result.trend[math.ceil(n/2) : - math.floor(n/2)]))
-        #resid 
-        x12 = pd.Series(np.array(result.resid[math.ceil(n/2) : - math.floor(n/2)]))
-        
-        #Hurst component
+        x9 = df.apply(self.entropy_function, axis=1, result_type='expand')
+
+        # seasonality
+        result = seasonal_decompose(X, model='additive', freq=freq, extrapolate_trend='freq')
+        # seasonal
+        x10 = pd.Series(np.array(result.seasonal[math.ceil(n / 2): - math.floor(n / 2)]))
+        # trend
+        x11 = pd.Series(np.array(result.trend[math.ceil(n / 2): - math.floor(n / 2)]))
+        # resid
+        x12 = pd.Series(np.array(result.resid[math.ceil(n / 2): - math.floor(n / 2)]))
+
+        # Hurst component
         self.hurst_function = lambda x: self.hurst_f(x)
-        x13 = df.apply(self.hurst_function, axis =1, result_type='expand')
-        
-        L = [x0, x1,x2,x3,x4,x5,x6,x7,x8,x9,x10,x11,x12, x13]
-        M = pd.concat(L, axis = 1)
+        x13 = df.apply(self.hurst_function, axis=1, result_type='expand')
+
+        L = [x0, x1, x2, x3, x4, x5, x6, x7, x8, x9, x10, x11, x12, x13]
+        M = pd.concat(L, axis=1)
         M = M.drop(columns=['index'])
 
         return M
+
     def ar_coefficient(self, x):
         """
         This feature calculator fits the unconditional maximum likelihood
@@ -280,6 +295,7 @@ class Stat:
             return np.NaN
         else:
             return sum_product / ((len(x) - lag) * v)
+
     def _into_subchunks(self, x, subchunk_length, every_n=1):
         """
         Split the time series x into subwindows of length "subchunk_length", starting every "every_n".
@@ -304,6 +320,7 @@ class Stat:
 
         indexer = np.expand_dims(indices, axis=0) + np.expand_dims(shift_starts, axis=1)
         return np.asarray(x)[indexer]
+
     def sample_entropy(self, x):
         """
         Calculate and return sample entropy of x.
@@ -354,6 +371,7 @@ class Stat:
 
         # Return SampEn
         return -np.log(A / B)
+
     def hurst_f(self, x):
-        H,c, M = compute_Hc(x)
+        H, c, M = compute_Hc(x)
         return [H, c]

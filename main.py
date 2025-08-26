@@ -5,10 +5,11 @@ from torch.backends import cudnn
 from utils.utils import *
 from solver import Solver
 import time
-import warnings
-warnings.filterwarnings('ignore')
+# import warnings
+# warnings.filterwarnings('ignore', category = UserWarning)
 
 import sys
+
 
 class Logger(object):
     def __init__(self, filename='default.log', add_flag=True, stream=sys.stdout):
@@ -37,7 +38,7 @@ def str2bool(v):
 def find_nearest(array, value):
     array = np.asarray(array)
     idx = (np.abs(array - value)).argmin()
-    return int(array[idx-1])
+    return int(array[idx - 1])
 
 
 def main(config):
@@ -53,6 +54,7 @@ def main(config):
 
     return solver
 
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser()
 
@@ -65,12 +67,11 @@ if __name__ == '__main__':
     parser.add_argument('--e_layers', type=int, default=3)
     parser.add_argument('--d_model', type=int, default=256)
     parser.add_argument('--rec_timeseries', action='store_true', default=True)
-    
-    
+
     parser.add_argument('--use_gpu', type=bool, default=True, help='use gpu')
     parser.add_argument('--gpu', type=int, default=0, help='gpu')
     parser.add_argument('--use_multi_gpu', action='store_true', help='use multiple gpus', default=True)
-    parser.add_argument('--devices', type=str, default='0,1,2,3',help='device ids of multile gpus')
+    parser.add_argument('--devices', type=str, default='0,1,2,3', help='device ids of multile gpus')
 
     # Default
     parser.add_argument('--index', type=int, default=137)
@@ -89,31 +90,31 @@ if __name__ == '__main__':
     config = parser.parse_args()
     args = vars(config)
     config.patch_size = [int(patch_index) for patch_index in config.patch_size]
-    
-    
+
     if config.dataset == 'UCR':
-        batch_size_buffer = [2,4,8,16,32,64,128,256]
-        data_len = np.load('dataset/'+config.data_path + "/UCR_"+str(config.index)+"_train.npy").shape[0] 
+        batch_size_buffer = [2, 4, 8, 16, 32, 64, 128, 256]
+        data_len = np.load('dataset/' + config.data_path + "/UCR_" + str(config.index) + "_train.npy").shape[0]
         config.batch_size = find_nearest(batch_size_buffer, data_len / config.win_size)
+        print("config.batch_size", config.batch_size)
+
     elif config.dataset == 'UCR_AUG':
-        batch_size_buffer = [2,4,8,16,32,64,128,256]
-        data_len = np.load('dataset/'+config.data_path + "/UCR_AUG_"+str(config.index)+"_train.npy").shape[0] 
+        batch_size_buffer = [2, 4, 8, 16, 32, 64, 128, 256]
+        data_len = np.load('dataset/' + config.data_path + "/UCR_AUG_" + str(config.index) + "_train.npy").shape[0]
         config.batch_size = find_nearest(batch_size_buffer, data_len / config.win_size)
     elif config.dataset == 'SMD_Ori':
-        batch_size_buffer = [2,4,8,16,32,64,128,256,512]
-        data_len = np.load('dataset/'+config.data_path + "/SMD_Ori_"+str(config.index)+"_train.npy").shape[0] 
+        batch_size_buffer = [2, 4, 8, 16, 32, 64, 128, 256, 512]
+        data_len = np.load('dataset/' + config.data_path + "/SMD_Ori_" + str(config.index) + "_train.npy").shape[0]
         config.batch_size = find_nearest(batch_size_buffer, data_len / config.win_size)
-        
-    
+
     config.use_gpu = True if torch.cuda.is_available() and config.use_gpu else False
     if config.use_gpu and config.use_multi_gpu:
-        config.devices = config.devices.replace(' ','')
+        config.devices = config.devices.replace(' ', '')
         device_ids = config.devices.split(',')
         config.device_ids = [int(id_) for id_ in device_ids]
         config.gpu = config.device_ids[0]
-    
-    
-    sys.stdout = Logger("result/"+ config.data_path +".log", sys.stdout)
+
+    # os.makedirs("result/"+ config.data_path, exist_ok = True)
+    sys.stdout = Logger("result/" + config.data_path + ".log", sys.stdout)
     if config.mode == 'train':
         print("\n\n")
         print(time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()))
@@ -121,7 +122,7 @@ if __name__ == '__main__':
         for k, v in sorted(args.items()):
             print('%s: %s' % (str(k), str(v)))
         print('====================  Train  ===================')
-        
+
     main(config)
 
-    
+

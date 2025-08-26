@@ -10,11 +10,14 @@ from data_factory.data_loader import get_loader_segment
 from einops import rearrange
 from metrics.metrics import *
 import warnings
+
 warnings.filterwarnings('ignore')
+
 
 def my_kl_loss(p, q):
     res = p * (torch.log(p + 0.0001) - torch.log(q + 0.0001))
     return torch.mean(torch.sum(res, dim=-1), dim=1)
+
 
 def adjust_learning_rate(optimizer, epoch, lr_):
     lr_adjust = {epoch: lr_ * (0.5 ** ((epoch - 1) // 1))}
@@ -22,6 +25,7 @@ def adjust_learning_rate(optimizer, epoch, lr_):
         lr = lr_adjust[epoch]
         for param_group in optimizer.param_groups:
             param_group['lr'] = lr
+
 
 class EarlyStopping:
     def __init__(self, patience=7, verbose=False, dataset_name='', delta=0):
@@ -31,8 +35,8 @@ class EarlyStopping:
         self.best_score = None
         self.best_score2 = None
         self.early_stop = False
-        self.val_loss_min = np.Inf
-        self.val_loss2_min = np.Inf
+        self.val_loss_min = np.inf
+        self.val_loss2_min = np.inf
         self.delta = delta
         self.dataset = dataset_name
 
@@ -54,11 +58,12 @@ class EarlyStopping:
             self.counter = 0
 
     def save_checkpoint(self, val_loss, val_loss2, model, path):
+        # os.makedirs(os.path.join(path, str(self.dataset)), exist_ok = True)
         torch.save(model.state_dict(), os.path.join(path, str(self.dataset) + '_checkpoint.pth'))
         self.val_loss_min = val_loss
         self.val_loss2_min = val_loss2
 
-        
+
 class Solver(object):
     DEFAULTS = {}
 
@@ -66,30 +71,34 @@ class Solver(object):
 
         self.__dict__.update(Solver.DEFAULTS, **config)
 
-        self.train_loader = get_loader_segment(self.index, 'dataset/'+self.data_path, batch_size=self.batch_size, win_size=self.win_size, mode='train', dataset=self.dataset, )
-        self.vali_loader = get_loader_segment(self.index, 'dataset/'+self.data_path, batch_size=self.batch_size, win_size=self.win_size, mode='val', dataset=self.dataset)
-        self.test_loader = get_loader_segment(self.index, 'dataset/'+self.data_path, batch_size=self.batch_size, win_size=self.win_size, mode='test', dataset=self.dataset)
-        self.thre_loader = get_loader_segment(self.index, 'dataset/'+self.data_path, batch_size=self.batch_size, win_size=self.win_size, mode='thre', dataset=self.dataset)
+        self.train_loader = get_loader_segment(self.index, 'dataset/' + self.data_path, batch_size=self.batch_size,
+                                               win_size=self.win_size, mode='train', dataset=self.dataset, )
+        self.vali_loader = get_loader_segment(self.index, 'dataset/' + self.data_path, batch_size=self.batch_size,
+                                              win_size=self.win_size, mode='val', dataset=self.dataset)
+        self.test_loader = get_loader_segment(self.index, 'dataset/' + self.data_path, batch_size=self.batch_size,
+                                              win_size=self.win_size, mode='test', dataset=self.dataset)
+        self.thre_loader = get_loader_segment(self.index, 'dataset/' + self.data_path, batch_size=self.batch_size,
+                                              win_size=self.win_size, mode='thre', dataset=self.dataset)
 
         self.build_model()
-        
+
         self.device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-        
+
         if self.loss_fuc == 'MAE':
             self.criterion = nn.L1Loss()
         elif self.loss_fuc == 'MSE':
             self.criterion = nn.MSELoss()
-        
 
     def build_model(self):
-        self.model = DCdetector(win_size=self.win_size, enc_in=self.input_c, c_out=self.output_c, n_heads=self.n_heads, d_model=self.d_model, e_layers=self.e_layers, patch_size=self.patch_size, channel=self.input_c)
-        
+        self.model = DCdetector(win_size=self.win_size, enc_in=self.input_c, c_out=self.output_c, n_heads=self.n_heads,
+                                d_model=self.d_model, e_layers=self.e_layers, patch_size=self.patch_size,
+                                channel=self.input_c)
+
         if torch.cuda.is_available():
             self.model.cuda()
-            
+
         self.optimizer = torch.optim.Adam(self.model.parameters(), lr=self.lr)
-        
-        
+
     def vali(self, vali_loader):
         self.model.eval()
         loss_1 = []
@@ -114,14 +123,13 @@ class Solver(object):
                     my_kl_loss(series[u].detach(),
                                (prior[u] / torch.unsqueeze(torch.sum(prior[u], dim=-1), dim=-1).repeat(1, 1, 1,
                                                                                                        self.win_size)))))
-                
+
             series_loss = series_loss / len(prior)
             prior_loss = prior_loss / len(prior)
 
             loss_1.append((prior_loss - series_loss).item())
 
         return np.average(loss_1), np.average(loss_2)
-
 
     def train(self):
 
@@ -142,8 +150,9 @@ class Solver(object):
                 self.optimizer.zero_grad()
                 iter_count += 1
                 input = input_data.float().to(self.device)
+
                 series, prior = self.model(input)
-                
+
                 series_loss = 0.0
                 prior_loss = 0.0
 
@@ -165,7 +174,7 @@ class Solver(object):
                 series_loss = series_loss / len(prior)
                 prior_loss = prior_loss / len(prior)
 
-                loss = prior_loss - series_loss 
+                loss = prior_loss - series_loss
 
                 if (i + 1) % 100 == 0:
                     speed = (time.time() - time_now) / iter_count
@@ -173,7 +182,7 @@ class Solver(object):
                     print('\tspeed: {:.4f}s/iter; left time: {:.4f}s'.format(speed, left_time))
                     iter_count = 0
                     time_now = time.time()
- 
+
                 loss.backward()
                 self.optimizer.step()
 
@@ -187,7 +196,6 @@ class Solver(object):
                 break
             adjust_learning_rate(self.optimizer, epoch + 1, self.lr)
 
-            
     def test(self):
         self.model.load_state_dict(
             torch.load(
@@ -197,7 +205,9 @@ class Solver(object):
 
         # (1) stastic on the train set
         attens_energy = []
+
         for i, (input_data, labels) in enumerate(self.train_loader):
+
             input = input_data.float().to(self.device)
             series, prior = self.model(input)
             series_loss = 0.0
@@ -291,7 +301,7 @@ class Solver(object):
             cri = metric.detach().cpu().numpy()
             attens_energy.append(cri)
             test_labels.append(labels)
-            
+
         attens_energy = np.concatenate(attens_energy, axis=0).reshape(-1)
         test_labels = np.concatenate(test_labels, axis=0).reshape(-1)
         test_energy = np.array(attens_energy)
@@ -299,7 +309,7 @@ class Solver(object):
 
         pred = (test_energy > thresh).astype(int)
         gt = test_labels.astype(int)
-        
+
         matrix = [self.index]
         scores_simple = combine_all_evaluation_scores(pred, gt, test_energy)
         for key, value in scores_simple.items():
@@ -335,12 +345,24 @@ class Solver(object):
 
         accuracy = accuracy_score(gt, pred)
         precision, recall, f_score, support = precision_recall_fscore_support(gt, pred, average='binary')
-        print("Accuracy : {:0.4f}, Precision : {:0.4f}, Recall : {:0.4f}, F-score : {:0.4f} ".format(accuracy, precision, recall, f_score))
-        
-        if self.data_path == 'UCR' or 'UCR_AUG':
-            import csv
-            with open('result/'+self.data_path+'.csv', 'a+') as f:
-                writer = csv.writer(f)
-                writer.writerow(matrix)
+        print(
+            "Accuracy : {:0.4f}, Precision : {:0.4f}, Recall : {:0.4f}, F-score : {:0.4f} ".format(accuracy, precision,
+                                                                                                   recall, f_score))
 
+        # if self.data_path == 'UCR' or 'UCR_AUG':
+        import csv
+
+        if os.path.exists('result/' + self.data_path + '.csv'):
+            file_state = 1
+        else:
+            file_state = 0
+
+        with open('result/' + self.data_path + '.csv', 'a+', newline='') as f:
+            writer = csv.writer(f)
+            if file_state == 0:
+                writer.writerow(['index_num', 'pa_accuracy', 'pa_precision', 'pa_recall', 'pa_f-score',
+                                 'MCC_score', 'Affiliation_precision', 'Affiliation_recall', 'R_AUC_ROC', 'R_AUC_PR',
+                                 'VUS_ROC,VUS_PR'])
+            writer.writerow(matrix)
+            f.close()
         return accuracy, precision, recall, f_score
