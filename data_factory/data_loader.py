@@ -127,7 +127,7 @@ class SMAPSegLoader(object):
 
     def __getitem__(self, index):
         index = index * self.step
-        if self.mode == "train":  # train and val did not use label
+        if self.mode == "train": #train and val did not use label
             return np.float32(self.train[index:index + self.win_size]), np.float32(self.test_labels[0:self.win_size])
         elif (self.mode == 'val'):
             return np.float32(self.val[index:index + self.win_size]), np.float32(self.test_labels[0:self.win_size])
@@ -146,10 +146,10 @@ class SMDSegLoader(object):
         self.step = step
         self.win_size = win_size
         self.scaler = StandardScaler()
-        data = np.load(data_path + "/SMD_train.npy")[:, :]
+        data = np.load(data_path + "/SMD_train.npy")[:,:]
         self.scaler.fit(data)
         data = self.scaler.transform(data)
-        test_data = np.load(data_path + "/SMD_test.npy")[:, :]
+        test_data = np.load(data_path + "/SMD_test.npy")[:,:]
         self.test = self.scaler.transform(test_data)
         self.train = data
         data_len = len(self.train)
@@ -180,7 +180,8 @@ class SMDSegLoader(object):
                               index // self.step * self.win_size:index // self.step * self.win_size + self.win_size]), np.float32(
                 self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size])
 
-
+        
+        
 class UCRSegLoader(object):
     def __init__(self, index, data_path, win_size, step, mode="train"):
         self.mode = mode
@@ -188,15 +189,15 @@ class UCRSegLoader(object):
         self.index = index
         self.win_size = win_size
         self.scaler = StandardScaler()
-        data = np.load(data_path + "/UCR_" + str(index) + "_train.npy")
+        data = np.load(data_path + "/UCR_"+str(index)+"_train.npy")
         self.scaler.fit(data)
         data = self.scaler.transform(data)
-        test_data = np.load(data_path + "/UCR_" + str(index) + "_test.npy")
+        test_data = np.load(data_path + "/UCR_"+str(index)+"_test.npy")
         self.test = self.scaler.transform(test_data)
 
         self.train = data
         self.val = self.test
-        self.test_labels = np.load(data_path + "/UCR_" + str(index) + "_test_label.npy")
+        self.test_labels = np.load(data_path + "/UCR_"+str(index)+"_test_label.npy")
         if self.mode == "val":
             print("train:", self.train.shape)
             print("test:", self.test.shape)
@@ -223,8 +224,8 @@ class UCRSegLoader(object):
         else:
             return np.float32(self.test[
                               index // self.step * self.win_size:index // self.step * self.win_size + self.win_size]), np.float32(
-                self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size])
-
+                self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size])    
+        
 
 class UCRAUGSegLoader(object):
     def __init__(self, index, data_path, win_size, step, mode="train"):
@@ -233,15 +234,15 @@ class UCRAUGSegLoader(object):
         self.index = index
         self.win_size = win_size
         self.scaler = StandardScaler()
-        data = np.load(data_path + "/UCR_AUG_" + str(index) + "_train.npy")
+        data = np.load(data_path + "/UCR_AUG_"+str(index)+"_train.npy")
         self.scaler.fit(data)
         data = self.scaler.transform(data)
-        test_data = np.load(data_path + "/UCR_AUG_" + str(index) + "_test.npy")
+        test_data = np.load(data_path + "/UCR_AUG_"+str(index)+"_test.npy")
         self.test = self.scaler.transform(test_data)
 
         self.train = data
         self.val = self.test
-        self.test_labels = np.load(data_path + "/UCR_AUG_" + str(index) + "_test_label.npy")
+        self.test_labels = np.load(data_path + "/UCR_AUG_"+str(index)+"_test_label.npy")
         if self.mode == "val":
             print("train:", self.train.shape)
             print("test:", self.test.shape)
@@ -268,8 +269,8 @@ class UCRAUGSegLoader(object):
         else:
             return np.float32(self.test[
                               index // self.step * self.win_size:index // self.step * self.win_size + self.win_size]), np.float32(
-                self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size])
-
+                self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size]) 
+        
 
 class NIPS_TS_WaterSegLoader(object):
     def __init__(self, data_path, win_size, step, mode="train"):
@@ -312,9 +313,10 @@ class NIPS_TS_WaterSegLoader(object):
         else:
             return np.float32(self.test[
                               index // self.step * self.win_size:index // self.step * self.win_size + self.win_size]), np.float32(
-                self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size])
-
-
+                self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size])        
+        
+        
+        
 class NIPS_TS_SwanSegLoader(object):
     def __init__(self, data_path, win_size, step, mode="train"):
         self.mode = mode
@@ -355,8 +357,8 @@ class NIPS_TS_SwanSegLoader(object):
         else:
             return np.float32(self.test[
                               index // self.step * self.win_size:index // self.step * self.win_size + self.win_size]), np.float32(
-                self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size])
-
+                self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size]) 
+        
 
 class NIPS_TS_CCardSegLoader(object):
     def __init__(self, data_path, win_size, step, mode="train"):
@@ -397,9 +399,11 @@ class NIPS_TS_CCardSegLoader(object):
         else:
             return np.float32(self.test[
                               index // self.step * self.win_size:index // self.step * self.win_size + self.win_size]), np.float32(
-                self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size])
+                self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size]) 
+        
 
-
+        
+        
 class SMD_OriSegLoader(object):
     def __init__(self, index, data_path, win_size, step, mode="train"):
         self.mode = mode
@@ -407,15 +411,15 @@ class SMD_OriSegLoader(object):
         self.index = index
         self.win_size = win_size
         self.scaler = StandardScaler()
-        data = np.load(data_path + "/SMD_Ori_" + str(index) + "_train.npy")
+        data = np.load(data_path + "/SMD_Ori_"+str(index)+"_train.npy")
         self.scaler.fit(data)
         data = self.scaler.transform(data)
-        test_data = np.load(data_path + "/SMD_Ori_" + str(index) + "_test.npy")
+        test_data = np.load(data_path + "/SMD_Ori_"+str(index)+"_test.npy")
         self.test = self.scaler.transform(test_data)
 
         self.train = data
         self.val = self.test
-        self.test_labels = np.load(data_path + "/SMD_Ori_" + str(index) + "_test_label.npy")
+        self.test_labels = np.load(data_path + "/SMD_Ori_"+str(index)+"_test_label.npy")
         if self.mode == "val":
             print("train:", self.train.shape)
             print("test:", self.test.shape)
@@ -442,8 +446,7 @@ class SMD_OriSegLoader(object):
         else:
             return np.float32(self.test[
                               index // self.step * self.win_size:index // self.step * self.win_size + self.win_size]), np.float32(
-                self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size])
-
+                self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size])         
 
 class SWATSegLoader(Dataset):
     def __init__(self, root_path, win_size, step=1, flag="train"):
@@ -496,7 +499,7 @@ class SWATSegLoader(Dataset):
                               index // self.step * self.win_size:index // self.step * self.win_size + self.win_size]), np.float32(
                 self.test_labels[index // self.step * self.win_size:index // self.step * self.win_size + self.win_size])
 
-
+        
 def get_loader_segment(index, data_path, batch_size, win_size=100, step=100, mode='train', dataset='KDD'):
     if (dataset == 'SMD'):
         dataset = SMDSegLoader(data_path, win_size, 1, mode)
@@ -506,8 +509,8 @@ def get_loader_segment(index, data_path, batch_size, win_size=100, step=100, mod
         dataset = SMAPSegLoader(data_path, win_size, 1, mode)
     elif (dataset == 'PSM'):
         dataset = PSMSegLoader(data_path, win_size, 1, mode)
-    elif (dataset == 'SWAT'):
-        dataset = SWATSegLoader(data_path, win_size, 1, mode)
+    elif (dataset =='SWAT'):
+        dataset = SWATSegLoader(data_path,win_size,1,mode)
     elif (dataset == 'UCR'):
         dataset = UCRSegLoader(index, data_path, win_size, 1, mode)
     elif (dataset == 'UCR_AUG'):
@@ -520,7 +523,7 @@ def get_loader_segment(index, data_path, batch_size, win_size=100, step=100, mod
         dataset = NIPS_TS_CCardSegLoader(data_path, win_size, 1, mode)
     elif (dataset == 'SMD_Ori'):
         dataset = SMD_OriSegLoader(index, data_path, win_size, 1, mode)
-
+    
     shuffle = False
     if mode == 'train':
         shuffle = True
